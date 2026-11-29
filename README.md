@@ -6,7 +6,7 @@ A window for choosing a Zellij layout. Open one as new tabs, apply one to the se
 
 ![Layout list](screenshot.svg)
 
-This is a [Zellij](https://zellij.dev/) plugin and supports Zellij 0.45 or newer.
+This is a [Zellij](https://zellij.dev/) plugin and supports Zellij 0.46 or newer.
 
 ## Try it out
 

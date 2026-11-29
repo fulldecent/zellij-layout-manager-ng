@@ -62,7 +62,7 @@ pub fn chrome_from(style: &Style) -> Chrome {
         light: ink(colors.ribbon_unselected.background),
         ctrl: ink(colors.text_unselected.base),
         alt: ink(colors.text_unselected.emphasis_0),
-        hover: ink(colors.ribbon_unselected.emphasis_1),
+        hover: ink(colors.ribbon_hover_style().background),
         selected_fg: ink(colors.ribbon_selected.base),
         selected_bg: ink(colors.ribbon_selected.background),
     }
@@ -72,5 +72,30 @@ fn ink(color: PaletteColor) -> Ink {
     match color {
         PaletteColor::EightBit(n) => Ink::Bit(n),
         PaletteColor::Rgb((r, g, b)) => Ink::Rgb(r, g, b),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use zellij_tile::prelude::{PaletteColor, StyleDeclaration};
+
+    #[test]
+    fn ribbon_hover_wins_over_emphasis_1() {
+        let mut style = Style::default();
+        style.colors.ribbon_unselected.emphasis_1 = PaletteColor::Rgb((1, 2, 3));
+        style.colors.ribbon_hover = Some(StyleDeclaration {
+            background: PaletteColor::Rgb((10, 11, 12)),
+            ..StyleDeclaration::default()
+        });
+        assert_eq!(chrome_from(&style).hover, Ink::Rgb(10, 11, 12));
+    }
+
+    #[test]
+    fn missing_ribbon_hover_uses_emphasis_1() {
+        let mut style = Style::default();
+        style.colors.ribbon_hover = None;
+        style.colors.ribbon_unselected.emphasis_1 = PaletteColor::Rgb((1, 2, 3));
+        assert_eq!(chrome_from(&style).hover, Ink::Rgb(1, 2, 3));
     }
 }

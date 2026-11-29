@@ -9,4 +9,4 @@ repository = "https://github.com/fulldecent/zellij-layout-manager-ng"
 
 [dependencies]
 unicode-width = "0.2"
-zellij-tile = "0.45.1"
+zellij-tile = "0.46.1"
