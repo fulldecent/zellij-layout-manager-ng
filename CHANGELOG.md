@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.1.0](https://github.com/fulldecent/zellij-layout-manager-ng/compare/v1.0.0...v1.1.0) (2026-12-02)
+
+
+### Features
+
+* attest the download URL and the latest manifest ([2b9e787](https://github.com/fulldecent/zellij-layout-manager-ng/commit/2b9e787c5b81372efc23b33696234d474622a183))
+* paint hover from the theme ribbon ([e35d7d7](https://github.com/fulldecent/zellij-layout-manager-ng/commit/e35d7d740a722b2c389ac1658d13b8f4d59d4d41))
+* paint hover from the theme ribbon ([8db6e65](https://github.com/fulldecent/zellij-layout-manager-ng/commit/8db6e6538ac42cd2d210a23472d60c27316b169f))
+
+
+### Bug Fixes
+
+* guard draft recovery against the wrong release ([b525ad6](https://github.com/fulldecent/zellij-layout-manager-ng/commit/b525ad68bc62e1858bfd5ac3e854151bfb3e430c))
+* make the latest reference a valid resource descriptor ([e92eaa4](https://github.com/fulldecent/zellij-layout-manager-ng/commit/e92eaa4cd832afef5052efde6312f7c951b0262e))
+* page through stored bundles and keep a valid draft ([d78ff06](https://github.com/fulldecent/zellij-layout-manager-ng/commit/d78ff06315c5aca7cf6f918ad9c1a095053226c5))
+* publish a recovered draft on the verified commit ([329c026](https://github.com/fulldecent/zellij-layout-manager-ng/commit/329c026c260f05c4301dff433f80cf708be0a95f))
+* publish a verified draft and delete a broken one ([8094604](https://github.com/fulldecent/zellij-layout-manager-ng/commit/8094604fae2df7bfc6258efb75e7f0c0037702bb))
+* publish the release before storing its attestations ([df90bc2](https://github.com/fulldecent/zellij-layout-manager-ng/commit/df90bc2094674a114dc712fbff03ae2ce1538989))
+* recover a draft before its tag exists ([3016dbf](https://github.com/fulldecent/zellij-layout-manager-ng/commit/3016dbfd627d3393c36962dc8874f37ff8db6355))
+* require the stored attestation to match the local bundle ([64899d7](https://github.com/fulldecent/zellij-layout-manager-ng/commit/64899d7b0035d75a04c8b516bc01575cbc6c6c6f))
+* resume attestation upload from the published sidecar ([b1ce541](https://github.com/fulldecent/zellij-layout-manager-ng/commit/b1ce54186f8533d1333311a97f3e761722861f70))
+* show the layout list in the screenshot ([e7c394b](https://github.com/fulldecent/zellij-layout-manager-ng/commit/e7c394b93c2a609ceee340a0fc1ec57998000427))
+
 ## 1.0.0 (2026-11-25)
 
 
