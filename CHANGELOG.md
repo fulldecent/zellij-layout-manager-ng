@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.2.0](https://github.com/fulldecent/zellij-layout-manager-ng/compare/v1.1.0...v1.2.0) (2026-12-22)
+
+
+### Features
+
+* delete a layout with backspace ([b0a15f9](https://github.com/fulldecent/zellij-layout-manager-ng/commit/b0a15f94fb87462a88bc6dce2dfad0299f1cc50b))
+
+
+### Bug Fixes
+
+* delete with the delete key and clip names by grapheme ([70a6e66](https://github.com/fulldecent/zellij-layout-manager-ng/commit/70a6e66e26aa4c637d9f52cfb75bed55cbe68142))
+* keep a layout in the list when delete fails ([20b5873](https://github.com/fulldecent/zellij-layout-manager-ng/commit/20b58731afa691827c1cf1d79248bc74b74ae773))
+* pad layout rows by grapheme width ([2391314](https://github.com/fulldecent/zellij-layout-manager-ng/commit/23913142cda73b08e223f4c7e32319c8bd6f7c31))
+* reset layout scope after deleting the selected file ([34d5297](https://github.com/fulldecent/zellij-layout-manager-ng/commit/34d52978d5607235ba7a96b5824bf4f4b5b77aee))
+
 ## [1.1.0](https://github.com/fulldecent/zellij-layout-manager-ng/compare/v1.0.0...v1.1.0) (2026-12-02)
 
 
