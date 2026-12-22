@@ -776,6 +776,7 @@ impl State {
             Ok(()) => {
                 self.entries
                     .retain(|entry| !(entry.origin == Origin::File && entry.name == name));
+                self.scope_name = None;
                 self.sync();
                 self.notice = None;
             }
