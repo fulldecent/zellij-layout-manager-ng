@@ -1,6 +1,5 @@
 //! The three pages. The last rows are the key bar. The rows above them are the page.
 
-use unicode_width::UnicodeWidthStr;
 use zellij_tile::graphemes;
 
 use crate::chrome::{Chrome, Ink};
@@ -161,7 +160,7 @@ pub fn name_line(text: &str, editing: bool, cursor: usize) -> (String, Option<us
     (
         format!("Name {text}"),
         if editing {
-            Some(UnicodeWidthStr::width("Name ") + UnicodeWidthStr::width(shown.as_str()))
+            Some(graphemes::display_width("Name ") + graphemes::display_width(&shown))
         } else {
             None
         },
@@ -369,7 +368,7 @@ fn place_bars(
 fn find_line(view: &ListView<'_>, chrome: &Chrome, cols: usize) -> (String, usize) {
     let prompt = "Find: ";
     let typed: String = view.query.chars().take(view.cursor).collect();
-    let cursor_x = UnicodeWidthStr::width(prompt) + UnicodeWidthStr::width(typed.as_str());
+    let cursor_x = graphemes::display_width(prompt) + graphemes::display_width(&typed);
     let text = format!("{prompt}{}", view.query);
     (colored(&text, cols, chrome.light, chrome.bar), cursor_x)
 }
@@ -388,13 +387,13 @@ fn entry_line(
         entry.origin == crate::model::Origin::Builtin,
         now,
     );
-    let age_width = UnicodeWidthStr::width(age.as_str());
+    let age_width = graphemes::display_width(&age);
     let gap = if age_width == 0 { 0 } else { 1 };
     let name_cols = cols.saturating_sub(age_width + gap);
     let name = truncate(&entry.name, name_cols);
     if selected {
         let mut text = name;
-        let pad = name_cols.saturating_sub(UnicodeWidthStr::width(text.as_str()));
+        let pad = name_cols.saturating_sub(graphemes::display_width(&text));
         text.push_str(&" ".repeat(pad));
         if gap > 0 {
             text.push(' ');
@@ -437,7 +436,7 @@ fn body_line(text: &str, cols: usize, chrome: &Chrome) -> String {
 
 fn colored(text: &str, cols: usize, fg: Ink, bg: Ink) -> String {
     let shown = truncate(text, cols);
-    let gap = cols.saturating_sub(UnicodeWidthStr::width(shown.as_str()));
+    let gap = cols.saturating_sub(graphemes::display_width(&shown));
     format!(
         "\u{1b}[0m\u{1b}[{};{}m{shown}{}\u{1b}[0m",
         fg.fg(),
@@ -545,5 +544,51 @@ mod tests {
         assert!(!text.contains("A Apply"));
         assert!(text.contains("Current"));
         assert!(frame.cursor.is_some());
+    }
+
+    #[test]
+    fn a_wide_grapheme_name_keeps_the_age_label() {
+        let entries = vec![Entry {
+            name: "👨‍👩‍👧‍👦ab".to_string(),
+            origin: crate::model::Origin::File,
+            modified: Some(1_000),
+            broken: false,
+            error_short: String::new(),
+            error_full: String::new(),
+            metadata: None,
+            info: None,
+        }];
+        let found = crate::model::filter(&entries, "");
+        let frame = paint_list(
+            &ListView {
+                entries: &entries,
+                found: &found,
+                selected: 0,
+                finding: false,
+                query: "",
+                cursor: 0,
+                keep_terminals: false,
+                keep_plugins: false,
+                scope: Scope::Current,
+                notice: None,
+                now: 1_000 + 120,
+            },
+            &Chrome::default(),
+            16,
+            20,
+            Pointer { y: None, x: None },
+        );
+        let row = frame
+            .lines
+            .iter()
+            .map(|line| visible(line))
+            .find(|line| line.contains('👨') || line.contains('…') || line.contains("..."))
+            .expect("layout row");
+        assert!(row.contains("2m ago"), "age was truncated away: {row}");
+        assert!(
+            graphemes::display_width(row.trim_end()) <= 20,
+            "row overflowed: {row}"
+        );
+        assert!(row.contains("👨‍👩‍👧‍👦"), "family cluster was split: {row}");
     }
 }
