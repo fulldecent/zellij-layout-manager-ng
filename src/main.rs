@@ -276,7 +276,7 @@ impl State {
         match key.bare_key {
             BareKey::Up => self.move_selection(-1),
             BareKey::Down => self.move_selection(1),
-            BareKey::Backspace => {
+            BareKey::Backspace | BareKey::Delete => {
                 self.delete_selected_file();
                 true
             }

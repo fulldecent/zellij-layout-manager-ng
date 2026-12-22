@@ -1,6 +1,6 @@
 //! The three pages. The last rows are the key bar. The rows above them are the page.
 
-use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
+use unicode_width::UnicodeWidthStr;
 use zellij_tile::graphemes;
 
 use crate::chrome::{Chrome, Ink};
@@ -406,18 +406,17 @@ fn entry_line(
     let bg = if hover { chrome.hover } else { chrome.bar };
     let mut out = String::from("\u{1b}[0m");
     let mut used = 0usize;
-    for (index, ch) in name.chars().enumerate() {
-        let width = UnicodeWidthChar::width(ch).unwrap_or(0);
+    let mut index = 0usize;
+    for (cluster, width) in graphemes::clusters(&name) {
         if used + width > name_cols {
             break;
         }
-        let ink = if hits.contains(&index) {
-            chrome.alt
-        } else {
-            fg
-        };
-        out.push_str(&format!("\u{1b}[{};{}m{ch}", ink.fg(), bg.bg()));
+        let cluster_chars = cluster.chars().count();
+        let marked = (index..index + cluster_chars).any(|offset| hits.contains(&offset));
+        let ink = if marked { chrome.alt } else { fg };
+        out.push_str(&format!("\u{1b}[{};{}m{cluster}", ink.fg(), bg.bg()));
         used += width;
+        index += cluster_chars;
     }
     if used < cols {
         let rest = if age_width == 0 {
