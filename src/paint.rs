@@ -1,6 +1,6 @@
 //! The three pages. The last rows are the key bar. The rows above them are the page.
 
-use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
+use zellij_tile::graphemes;
 
 use crate::chrome::{Chrome, Ink};
 use crate::controls::{paint_row, Click, Piece};
@@ -160,7 +160,7 @@ pub fn name_line(text: &str, editing: bool, cursor: usize) -> (String, Option<us
     (
         format!("Name {text}"),
         if editing {
-            Some(UnicodeWidthStr::width("Name ") + UnicodeWidthStr::width(shown.as_str()))
+            Some(graphemes::display_width("Name ") + graphemes::display_width(&shown))
         } else {
             None
         },
@@ -368,7 +368,7 @@ fn place_bars(
 fn find_line(view: &ListView<'_>, chrome: &Chrome, cols: usize) -> (String, usize) {
     let prompt = "Find: ";
     let typed: String = view.query.chars().take(view.cursor).collect();
-    let cursor_x = UnicodeWidthStr::width(prompt) + UnicodeWidthStr::width(typed.as_str());
+    let cursor_x = graphemes::display_width(prompt) + graphemes::display_width(&typed);
     let text = format!("{prompt}{}", view.query);
     (colored(&text, cols, chrome.light, chrome.bar), cursor_x)
 }
@@ -387,13 +387,13 @@ fn entry_line(
         entry.origin == crate::model::Origin::Builtin,
         now,
     );
-    let age_width = UnicodeWidthStr::width(age.as_str());
+    let age_width = graphemes::display_width(&age);
     let gap = if age_width == 0 { 0 } else { 1 };
     let name_cols = cols.saturating_sub(age_width + gap);
     let name = truncate(&entry.name, name_cols);
     if selected {
         let mut text = name;
-        let pad = name_cols.saturating_sub(UnicodeWidthStr::width(text.as_str()));
+        let pad = name_cols.saturating_sub(graphemes::display_width(&text));
         text.push_str(&" ".repeat(pad));
         if gap > 0 {
             text.push(' ');
@@ -405,18 +405,17 @@ fn entry_line(
     let bg = if hover { chrome.hover } else { chrome.bar };
     let mut out = String::from("\u{1b}[0m");
     let mut used = 0usize;
-    for (index, ch) in name.chars().enumerate() {
-        let width = UnicodeWidthChar::width(ch).unwrap_or(0);
+    let mut index = 0usize;
+    for (cluster, width) in graphemes::clusters(&name) {
         if used + width > name_cols {
             break;
         }
-        let ink = if hits.contains(&index) {
-            chrome.alt
-        } else {
-            fg
-        };
-        out.push_str(&format!("\u{1b}[{};{}m{ch}", ink.fg(), bg.bg()));
+        let cluster_chars = cluster.chars().count();
+        let marked = (index..index + cluster_chars).any(|offset| hits.contains(&offset));
+        let ink = if marked { chrome.alt } else { fg };
+        out.push_str(&format!("\u{1b}[{};{}m{cluster}", ink.fg(), bg.bg()));
         used += width;
+        index += cluster_chars;
     }
     if used < cols {
         let rest = if age_width == 0 {
@@ -437,7 +436,7 @@ fn body_line(text: &str, cols: usize, chrome: &Chrome) -> String {
 
 fn colored(text: &str, cols: usize, fg: Ink, bg: Ink) -> String {
     let shown = truncate(text, cols);
-    let gap = cols.saturating_sub(UnicodeWidthStr::width(shown.as_str()));
+    let gap = cols.saturating_sub(graphemes::display_width(&shown));
     format!(
         "\u{1b}[0m\u{1b}[{};{}m{shown}{}\u{1b}[0m",
         fg.fg(),
@@ -447,18 +446,17 @@ fn colored(text: &str, cols: usize, fg: Ink, bg: Ink) -> String {
 }
 
 fn truncate(text: &str, cols: usize) -> String {
-    if UnicodeWidthStr::width(text) <= cols {
+    if graphemes::display_width(text) <= cols {
         return text.to_string();
     }
     let budget = cols.saturating_sub(3);
     let mut out = String::new();
     let mut used = 0usize;
-    for ch in text.chars() {
-        let width = UnicodeWidthChar::width(ch).unwrap_or(0);
+    for (cluster, width) in graphemes::clusters(text) {
         if used + width > budget {
             break;
         }
-        out.push(ch);
+        out.push_str(cluster);
         used += width;
     }
     out.push_str("...");
@@ -546,5 +544,27 @@ mod tests {
         assert!(!text.contains("A Apply"));
         assert!(text.contains("Current"));
         assert!(frame.cursor.is_some());
+    }
+
+    #[test]
+    fn a_wide_grapheme_name_keeps_the_age_label() {
+        let entry = Entry {
+            name: "👨‍👩‍👧‍👦abcd".to_string(),
+            origin: crate::model::Origin::File,
+            modified: Some(1_000),
+            broken: false,
+            error_short: String::new(),
+            error_full: String::new(),
+            metadata: None,
+            info: None,
+        };
+        let chrome = Chrome::default();
+        let now = 1_000 + 120;
+        let selected = visible(&entry_line(&entry, &[], true, false, now, &chrome, 12));
+        let plain = visible(&entry_line(&entry, &[], false, false, now, &chrome, 12));
+        assert_eq!(selected.trim_end(), "👨‍👩‍👧‍👦... 2m ago");
+        assert_eq!(plain.trim_end(), "👨‍👩‍👧‍👦... 2m ago");
+        assert_eq!(graphemes::display_width(selected.trim_end()), 12);
+        assert_eq!(graphemes::display_width(plain.trim_end()), 12);
     }
 }

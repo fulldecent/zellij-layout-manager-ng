@@ -8,6 +8,10 @@ A window for choosing a Zellij layout. Open one as new tabs, apply one to the se
 
 This is a [Zellij](https://zellij.dev/) plugin and supports Zellij 0.46 or newer.
 
+## Upstream
+
+This plugin compiles against `zellij-tile` 0.46.1. The stock layout manager it follows is Zellij 0.46.1, commit [`af1cb35679f933382fd846325babe1a080508c5c`](https://github.com/zellij-org/zellij/commit/af1cb35679f933382fd846325babe1a080508c5c), at [`default-plugins/layout-manager`](https://github.com/zellij-org/zellij/tree/v0.46.1/default-plugins/layout-manager). Current released Zellij is 0.46.1. Unreleased `main` is [`d4dbd0aa3d5de689b466cd35e05f78411162cee0`](https://github.com/zellij-org/zellij/commit/d4dbd0aa3d5de689b466cd35e05f78411162cee0).
+
 ## Try it out
 
 1. Select the latest wasm release and install to your plugins folder:
@@ -65,20 +69,22 @@ The page opens on `Find:`. Type to filter. The match is fuzzy, and matched chara
 
 While Find is open, Left and Right move the cursor. `Ctrl a` and `Ctrl e` jump to the ends. `Ctrl` with Left, Right, Backspace, or Delete moves or deletes a word, and so does `Alt` except `⌥→`, which opens the layout page. `Ctrl z` undoes. `Ctrl y` redoes.
 
-| Key   | Action                                                     |
-| ----- | ---------------------------------------------------------- |
-| ENTER | Open the selection as new tabs, then close this window     |
-| ⌥W    | Apply the selection to the session, then close this window |
-| ↑ ↓   | Move the selection                                         |
-| TAB   | Complete the selected name, while Find is open             |
-| ⌥→    | Open the selected layout's page                            |
-| ESC   | Clear Find, leave Find, or close the window                |
-| /     | Open Find again                                            |
-| →     | Open the selected layout's page, after Find is closed      |
-| N     | Open New, after Find is closed                             |
-| T     | Toggle Unmatched Terminals, after Find is closed           |
-| P     | Toggle Unmatched Plugins, after Find is closed             |
-| A     | Toggle Apply To Tab, after Find is closed                  |
+| Key       | Action                                                     |
+| --------- | ---------------------------------------------------------- |
+| ENTER     | Open the selection as new tabs, then close this window     |
+| ⌥W        | Apply the selection to the session, then close this window |
+| ↑ ↓       | Move the selection                                         |
+| TAB       | Complete the selected name, while Find is open             |
+| ⌥→        | Open the selected layout's page                            |
+| ESC       | Clear Find, leave Find, or close the window                |
+| /         | Open Find again                                            |
+| →         | Open the selected layout's page, after Find is closed      |
+| N         | Open New, after Find is closed                             |
+| T         | Toggle Unmatched Terminals, after Find is closed           |
+| P         | Toggle Unmatched Plugins, after Find is closed             |
+| A         | Toggle Apply To Tab, after Find is closed                  |
+| DEL       | Delete the selected layout file, after Find is closed      |
+| BACKSPACE | The same delete, after Find is closed                      |
 
 Click a row to select it. Click the selected row to open its page.
 
@@ -283,7 +289,7 @@ Out of scope:
 
 1. Button labels use title case. A labeled button is a key, a label, and one pad on each side. Choice words use the tab ribbon. The rules are the ones in [zellij-status-bar-ng 1.1.1](https://github.com/fulldecent/zellij-status-bar-ng), [zellij-compact-bar-ng 0.2.1](https://github.com/fulldecent/zellij-compact-bar-ng), and [zellij-tab-bar-ng 0.2.1](https://github.com/fulldecent/zellij-tab-bar-ng), collected in Zellij Style Guide Next Generation.
 1. This project is built based on [best practices documented in zellij-plugin-template](https://github.com/fulldecent/zellij-plugin-template), release 0.5.0.
-1. Layout files, built-in names, and the open, apply, save, rename, delete, and parse commands follow Zellij 0.45.1. The built-in screen is [`default-plugins/layout-manager` at v0.45.1](https://github.com/zellij-org/zellij/tree/v0.45.1/default-plugins/layout-manager). This window puts that work on three pages.
+1. Layout files, built-in names, and the open, apply, save, rename, delete, and parse commands follow Zellij 0.46.1. The built-in screen is [`default-plugins/layout-manager` at v0.46.1](https://github.com/zellij-org/zellij/tree/v0.46.1/default-plugins/layout-manager). This window puts that work on three pages.
 1. `override_layout` keeps panes the layout names, opens panes it adds, and closes the rest unless a retain flag says otherwise. See [Override layout](https://zellij.dev/documentation/cli-actions.html#override-layout).
 1. We use a workaround so that rustup works without replacing your system Rust programs ([issue](https://github.com/rust-lang/rustup/issues/5025#issuecomment-6869331794)).
 1. Render snapshots follow [Zellij Plugin Snapshot](https://github.com/fulldecent/zellij-plugin-snapshot) 0.2.2.
