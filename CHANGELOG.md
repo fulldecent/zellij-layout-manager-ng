@@ -5,7 +5,6 @@
 
 ### Features
 
-* delete a layout with backspace ([fdcb7de](https://github.com/fulldecent/zellij-layout-manager-ng/commit/fdcb7de5f0844ade9629fe49a704e64f6028b1f2))
 * delete a layout with backspace ([b0a15f9](https://github.com/fulldecent/zellij-layout-manager-ng/commit/b0a15f94fb87462a88bc6dce2dfad0299f1cc50b))
 
 
