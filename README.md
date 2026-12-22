@@ -289,7 +289,7 @@ Out of scope:
 
 1. Button labels use title case. A labeled button is a key, a label, and one pad on each side. Choice words use the tab ribbon. The rules are the ones in [zellij-status-bar-ng 1.1.1](https://github.com/fulldecent/zellij-status-bar-ng), [zellij-compact-bar-ng 0.2.1](https://github.com/fulldecent/zellij-compact-bar-ng), and [zellij-tab-bar-ng 0.2.1](https://github.com/fulldecent/zellij-tab-bar-ng), collected in Zellij Style Guide Next Generation.
 1. This project is built based on [best practices documented in zellij-plugin-template](https://github.com/fulldecent/zellij-plugin-template), release 0.5.0.
-1. Layout files, built-in names, and the open, apply, save, rename, delete, and parse commands follow Zellij 0.45.1. The built-in screen is [`default-plugins/layout-manager` at v0.45.1](https://github.com/zellij-org/zellij/tree/v0.45.1/default-plugins/layout-manager). This window puts that work on three pages.
+1. Layout files, built-in names, and the open, apply, save, rename, delete, and parse commands follow Zellij 0.46.1. The built-in screen is [`default-plugins/layout-manager` at v0.46.1](https://github.com/zellij-org/zellij/tree/v0.46.1/default-plugins/layout-manager). This window puts that work on three pages.
 1. `override_layout` keeps panes the layout names, opens panes it adds, and closes the rest unless a retain flag says otherwise. See [Override layout](https://zellij.dev/documentation/cli-actions.html#override-layout).
 1. We use a workaround so that rustup works without replacing your system Rust programs ([issue](https://github.com/rust-lang/rustup/issues/5025#issuecomment-6869331794)).
 1. Render snapshots follow [Zellij Plugin Snapshot](https://github.com/fulldecent/zellij-plugin-snapshot) 0.2.2.
