@@ -548,8 +548,8 @@ mod tests {
 
     #[test]
     fn a_wide_grapheme_name_keeps_the_age_label() {
-        let entries = vec![Entry {
-            name: "👨‍👩‍👧‍👦ab".to_string(),
+        let entry = Entry {
+            name: "👨‍👩‍👧‍👦abcd".to_string(),
             origin: crate::model::Origin::File,
             modified: Some(1_000),
             broken: false,
@@ -557,38 +557,14 @@ mod tests {
             error_full: String::new(),
             metadata: None,
             info: None,
-        }];
-        let found = crate::model::filter(&entries, "");
-        let frame = paint_list(
-            &ListView {
-                entries: &entries,
-                found: &found,
-                selected: 0,
-                finding: false,
-                query: "",
-                cursor: 0,
-                keep_terminals: false,
-                keep_plugins: false,
-                scope: Scope::Current,
-                notice: None,
-                now: 1_000 + 120,
-            },
-            &Chrome::default(),
-            16,
-            20,
-            Pointer { y: None, x: None },
-        );
-        let row = frame
-            .lines
-            .iter()
-            .map(|line| visible(line))
-            .find(|line| line.contains('👨') || line.contains('…') || line.contains("..."))
-            .expect("layout row");
-        assert!(row.contains("2m ago"), "age was truncated away: {row}");
-        assert!(
-            graphemes::display_width(row.trim_end()) <= 20,
-            "row overflowed: {row}"
-        );
-        assert!(row.contains("👨‍👩‍👧‍👦"), "family cluster was split: {row}");
+        };
+        let chrome = Chrome::default();
+        let now = 1_000 + 120;
+        let selected = visible(&entry_line(&entry, &[], true, false, now, &chrome, 12));
+        let plain = visible(&entry_line(&entry, &[], false, false, now, &chrome, 12));
+        assert_eq!(selected.trim_end(), "👨‍👩‍👧‍👦... 2m ago");
+        assert_eq!(plain.trim_end(), "👨‍👩‍👧‍👦... 2m ago");
+        assert_eq!(graphemes::display_width(selected.trim_end()), 12);
+        assert_eq!(graphemes::display_width(plain.trim_end()), 12);
     }
 }
