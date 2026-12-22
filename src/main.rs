@@ -772,10 +772,15 @@ impl State {
         else {
             return;
         };
-        self.entries
-            .retain(|entry| !(entry.origin == Origin::File && entry.name == name));
-        self.sync();
-        self.notice = delete_layout(&name).err();
+        match delete_layout(&name) {
+            Ok(()) => {
+                self.entries
+                    .retain(|entry| !(entry.origin == Origin::File && entry.name == name));
+                self.sync();
+                self.notice = None;
+            }
+            Err(error) => self.notice = Some(error),
+        }
     }
 
     fn delete_current(&mut self) {
@@ -789,11 +794,17 @@ impl State {
         else {
             return;
         };
-        self.entries
-            .retain(|entry| !(entry.origin == Origin::File && entry.name == name));
-        self.page = Page::List;
-        self.scope_name = None;
-        self.notice = delete_layout(&name).err();
+        match delete_layout(&name) {
+            Ok(()) => {
+                self.entries
+                    .retain(|entry| !(entry.origin == Origin::File && entry.name == name));
+                self.page = Page::List;
+                self.scope_name = None;
+                self.sync();
+                self.notice = None;
+            }
+            Err(error) => self.notice = Some(error),
+        }
     }
 
     fn dump_session(&mut self) {
