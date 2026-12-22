@@ -276,6 +276,10 @@ impl State {
         match key.bare_key {
             BareKey::Up => self.move_selection(-1),
             BareKey::Down => self.move_selection(1),
+            BareKey::Backspace => {
+                self.delete_selected_file();
+                true
+            }
             BareKey::Char('/') => {
                 self.finding = true;
                 true
@@ -356,7 +360,7 @@ impl State {
             }
             BareKey::Char('e') | BareKey::Char('E') if file => self.edit_current(),
             BareKey::Char('r') | BareKey::Char('R') if file => self.begin_rename(),
-            BareKey::Delete if file => self.delete_current(),
+            BareKey::Delete | BareKey::Backspace if file => self.delete_current(),
             BareKey::Char('m') | BareKey::Char('M') if broken => {
                 if let Page::One(page) = &mut self.page {
                     page.debug = !page.debug;
@@ -755,6 +759,23 @@ impl State {
             }
             Err(error) => self.notice = Some(error),
         }
+    }
+
+    fn delete_selected_file(&mut self) {
+        if !self.require_change() {
+            return;
+        }
+        let Some(name) = self
+            .selected_entry()
+            .filter(|entry| entry.can_change_file())
+            .map(|entry| entry.name.clone())
+        else {
+            return;
+        };
+        self.entries
+            .retain(|entry| !(entry.origin == Origin::File && entry.name == name));
+        self.sync();
+        self.notice = delete_layout(&name).err();
     }
 
     fn delete_current(&mut self) {

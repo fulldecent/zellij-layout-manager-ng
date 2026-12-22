@@ -1,6 +1,7 @@
 //! The three pages. The last rows are the key bar. The rows above them are the page.
 
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
+use zellij_tile::graphemes;
 
 use crate::chrome::{Chrome, Ink};
 use crate::controls::{paint_row, Click, Piece};
@@ -447,18 +448,17 @@ fn colored(text: &str, cols: usize, fg: Ink, bg: Ink) -> String {
 }
 
 fn truncate(text: &str, cols: usize) -> String {
-    if UnicodeWidthStr::width(text) <= cols {
+    if graphemes::display_width(text) <= cols {
         return text.to_string();
     }
     let budget = cols.saturating_sub(3);
     let mut out = String::new();
     let mut used = 0usize;
-    for ch in text.chars() {
-        let width = UnicodeWidthChar::width(ch).unwrap_or(0);
+    for (cluster, width) in graphemes::clusters(text) {
         if used + width > budget {
             break;
         }
-        out.push(ch);
+        out.push_str(cluster);
         used += width;
     }
     out.push_str("...");
