@@ -2,7 +2,8 @@
 //!
 //! A labeled button is a reversed key, a label, and one pad on each side.
 //! Those cells share one click. A choice uses the tab ribbon: selected,
-//! unselected, and hover. A title is not a click.
+//! unselected, and hover. A help title is a click only when the session is
+//! not in normal mode, and that click returns to normal.
 
 use unicode_width::UnicodeWidthStr;
 
@@ -37,10 +38,11 @@ pub enum Click {
     Session,
     Import,
     Row(usize),
+    Normal,
 }
 
 pub enum Piece {
-    /// A help title. It is not a key, and it is not a click.
+    /// A help title. It is a click only when the caller asks for that.
     Title(&'static str),
     Key {
         key: &'static str,
@@ -69,6 +71,7 @@ enum Look {
     Label,
     ChoiceOn,
     ChoiceOff,
+    Cut,
     Ellipsis,
 }
 
@@ -77,11 +80,12 @@ pub fn paint_row(
     cols: usize,
     chrome: &Chrome,
     hover_x: Option<usize>,
+    title_click: Option<Click>,
 ) -> (String, Vec<(usize, usize, Click)>) {
     if cols == 0 {
         return (String::new(), Vec::new());
     }
-    let mut drawn = fit(pieces, cols);
+    let mut drawn = fit(pieces, cols, title_click);
     let gap = cols.saturating_sub(width(&drawn));
     if gap > 0 {
         drawn.push(Drawn {
@@ -94,52 +98,69 @@ pub fn paint_row(
     (paint(&drawn, chrome, hover_x), hits)
 }
 
-fn fit(pieces: &[Piece], cols: usize) -> Vec<Drawn> {
-    let mut shortened = false;
+fn fit(pieces: &[Piece], cols: usize, title_click: Option<Click>) -> Vec<Drawn> {
+    if pieces.is_empty() {
+        return Vec::new();
+    }
     let mut labels = button_labels(pieces, false);
-    loop {
-        let drawn = draw(pieces, &labels);
-        if width(&drawn) <= cols || drawn.is_empty() {
-            return if width(&drawn) <= cols {
-                drawn
-            } else {
-                vec![Drawn {
-                    text: ellipsis(cols),
-                    look: Look::Ellipsis,
-                    click: None,
-                }]
-            };
+    if let Some(drawn) = fitted(pieces, &labels, cols, title_click) {
+        return drawn;
+    }
+    if has_shorter_label(pieces) {
+        labels = button_labels(pieces, true);
+        if let Some(drawn) = fitted(pieces, &labels, cols, title_click) {
+            return drawn;
         }
-        if !shortened && has_shorter_label(pieces) {
-            shortened = true;
-            labels = button_labels(pieces, true);
-            continue;
+    }
+    while let Some(slot) = labels.iter().rposition(|label| label.is_some()) {
+        labels[slot] = None;
+        if let Some(drawn) = fitted(pieces, &labels, cols, title_click) {
+            return drawn;
         }
-        if let Some(slot) = labels.iter_mut().rposition(|label| label.is_some()) {
-            labels[slot] = None;
-            continue;
-        }
-        if pieces.len() > 1 {
-            let shorter = &pieces[..pieces.len() - 1];
-            let mut next = fit(shorter, cols.saturating_sub(4));
-            if let Some(last) = next.iter_mut().rev().find(|piece| piece.click.is_some()) {
-                last.click = None;
-            }
-            let mark = " ...";
-            if width(&next) + UnicodeWidthStr::width(mark) <= cols {
-                next.push(Drawn {
-                    text: mark.to_string(),
-                    look: Look::Ellipsis,
-                    click: None,
-                });
-            }
+    }
+    let dropped = vec![None; pieces.len()];
+    for keep in (1..pieces.len()).rev() {
+        let mut next = draw(&pieces[..keep], &dropped[..keep], title_click);
+        disarm_cut_tail(&mut next);
+        let mark = " ...";
+        if width(&next) + UnicodeWidthStr::width(mark) <= cols {
+            next.push(Drawn {
+                text: mark.to_string(),
+                look: Look::Cut,
+                click: None,
+            });
             return next;
         }
-        return vec![Drawn {
-            text: ellipsis(cols),
-            look: Look::Ellipsis,
-            click: None,
-        }];
+    }
+    vec![Drawn {
+        text: ellipsis(cols),
+        look: Look::Ellipsis,
+        click: None,
+    }]
+}
+
+fn fitted(
+    pieces: &[Piece],
+    labels: &[Option<&str>],
+    cols: usize,
+    title_click: Option<Click>,
+) -> Option<Vec<Drawn>> {
+    let drawn = draw(pieces, labels, title_click);
+    if width(&drawn) <= cols {
+        Some(drawn)
+    } else {
+        None
+    }
+}
+
+fn disarm_cut_tail(drawn: &mut [Drawn]) {
+    let Some(click) = drawn.iter().rev().find_map(|piece| piece.click) else {
+        return;
+    };
+    for piece in drawn.iter_mut() {
+        if piece.click == Some(click) {
+            piece.click = None;
+        }
     }
 }
 
@@ -166,14 +187,19 @@ fn has_shorter_label(pieces: &[Piece]) -> bool {
     })
 }
 
-fn draw(pieces: &[Piece], labels: &[Option<&str>]) -> Vec<Drawn> {
+fn draw(pieces: &[Piece], labels: &[Option<&str>], title_click: Option<Click>) -> Vec<Drawn> {
     let mut drawn = Vec::new();
     for (index, piece) in pieces.iter().enumerate() {
         match piece {
             Piece::Title(text) => {
                 drawn.push(Drawn {
-                    text: format!("{text} "),
+                    text: (*text).to_string(),
                     look: Look::Title,
+                    click: title_click,
+                });
+                drawn.push(Drawn {
+                    text: " ".to_string(),
+                    look: Look::Label,
                     click: None,
                 });
             }
@@ -182,7 +208,7 @@ fn draw(pieces: &[Piece], labels: &[Option<&str>]) -> Vec<Drawn> {
                 if label.is_empty() {
                     if index > 0 {
                         drawn.push(Drawn {
-                            text: " ".to_string(),
+                            text: key_only_gap(pieces, labels, index),
                             look: Look::Label,
                             click: None,
                         });
@@ -220,6 +246,23 @@ fn draw(pieces: &[Piece], labels: &[Option<&str>]) -> Vec<Drawn> {
         }
     }
     drawn
+}
+
+fn key_only_gap(pieces: &[Piece], labels: &[Option<&str>], index: usize) -> String {
+    let previous_key_only = match pieces.get(index.wrapping_sub(1)) {
+        Some(Piece::Key { .. }) => labels
+            .get(index - 1)
+            .copied()
+            .flatten()
+            .unwrap_or("")
+            .is_empty(),
+        _ => false,
+    };
+    if previous_key_only {
+        "  ".to_string()
+    } else {
+        " ".to_string()
+    }
 }
 
 fn ellipsis(cols: usize) -> String {
@@ -299,6 +342,7 @@ fn colors(look: Look, hot: bool, grouped: bool, chrome: &Chrome) -> (Ink, Ink) {
     }
     match look {
         Look::Title | Look::Ellipsis => (chrome.alt, chrome.bar),
+        Look::Cut => (chrome.light, chrome.bar),
         Look::Key => {
             if hot {
                 (chrome.light, chrome.dark)
@@ -360,7 +404,7 @@ mod tests {
                 click: Click::Apply,
             },
         ];
-        let (ansi, hits) = paint_row(&pieces, 40, &Chrome::default(), None);
+        let (ansi, hits) = paint_row(&pieces, 40, &Chrome::default(), None, None);
         let text = visible(&ansi);
         assert!(text.contains("ENTER Open"));
         assert!(text.contains("⌥W Apply"));
@@ -388,7 +432,7 @@ mod tests {
                 click: Click::Terminals(true),
             },
         ];
-        let (ansi, _) = paint_row(&pieces, 60, &Chrome::default(), None);
+        let (ansi, _) = paint_row(&pieces, 60, &Chrome::default(), None, None);
         let text = visible(&ansi);
         assert!(text.contains(" Close "));
         assert!(text.contains(" Keep "));
@@ -399,5 +443,134 @@ mod tests {
         hits.iter()
             .find(|(start, end, _)| column >= *start && column < *end)
             .map(|(_, _, click)| *click)
+    }
+
+    fn finding_bar() -> [Piece; 7] {
+        [
+            Piece::Key {
+                key: "↑",
+                label: "Up",
+                short: "Up",
+                click: Click::Up,
+            },
+            Piece::Key {
+                key: "↓",
+                label: "Down",
+                short: "Down",
+                click: Click::Down,
+            },
+            Piece::Key {
+                key: "TAB",
+                label: "Complete",
+                short: "Complete",
+                click: Click::Complete,
+            },
+            Piece::Key {
+                key: "ENTER",
+                label: "Open",
+                short: "Open",
+                click: Click::Open,
+            },
+            Piece::Key {
+                key: "⌥W",
+                label: "Apply",
+                short: "Apply",
+                click: Click::Apply,
+            },
+            Piece::Key {
+                key: "⌥→",
+                label: "Info",
+                short: "Info",
+                click: Click::Info,
+            },
+            Piece::Key {
+                key: "ESC",
+                label: "Clear",
+                short: "Clear",
+                click: Click::Clear,
+            },
+        ]
+    }
+
+    #[test]
+    fn the_first_labeled_button_keeps_its_left_pad() {
+        let (ansi, hits) = paint_row(&finding_bar(), 72, &Chrome::default(), None, None);
+        let text = visible(&ansi);
+        assert!(text.starts_with(" ↑ Up"));
+        assert_eq!(hit_at(&hits, 0), Some(Click::Up));
+        assert!(ansi.contains("\u{1b}[38;5;16;48;5;245m↑"));
+        assert!(ansi.contains("\u{1b}[38;5;245;48;5;16m Up "));
+        assert!(text.contains("Up  ↓"));
+    }
+
+    #[test]
+    fn hover_reverses_the_whole_labeled_click() {
+        let (ansi, _) = paint_row(&finding_bar(), 72, &Chrome::default(), Some(3), None);
+        assert!(ansi.contains("\u{1b}[38;5;16;48;5;245m "));
+        assert!(ansi.contains("\u{1b}[38;5;16;48;5;245m↑"));
+        assert!(ansi.contains("\u{1b}[38;5;16;48;5;245m Up "));
+        assert!(ansi.contains("\u{1b}[38;5;16;48;5;245m↓"));
+    }
+
+    #[test]
+    fn a_key_with_no_name_reverses_only_the_glyph() {
+        let pieces = [
+            Piece::Key {
+                key: "↑",
+                label: "",
+                short: "",
+                click: Click::Up,
+            },
+            Piece::Key {
+                key: "↓",
+                label: "",
+                short: "",
+                click: Click::Down,
+            },
+        ];
+        let (idle, hits) = paint_row(&pieces, 20, &Chrome::default(), None, None);
+        assert_eq!(visible(&idle).trim_end(), "↑  ↓");
+        assert_eq!(hit_at(&hits, 0), Some(Click::Up));
+        assert_eq!(hit_at(&hits, 1), None);
+        assert_eq!(hit_at(&hits, 2), None);
+        assert_eq!(hit_at(&hits, 3), Some(Click::Down));
+        assert!(idle.contains("\u{1b}[38;5;16;48;5;245m↑"));
+        assert!(idle.contains("\u{1b}[38;5;245;48;5;16m "));
+        let (hover_key, _) = paint_row(&pieces, 20, &Chrome::default(), Some(0), None);
+        assert!(hover_key.contains("\u{1b}[38;5;245;48;5;16m↑"));
+        let (hover_space, _) = paint_row(&pieces, 20, &Chrome::default(), Some(1), None);
+        assert!(hover_space.contains("\u{1b}[38;5;16;48;5;245m↑"));
+        assert!(hover_space.contains("\u{1b}[38;5;16;48;5;245m↓"));
+    }
+
+    #[test]
+    fn a_cut_row_keeps_the_last_key_reversed_without_a_click() {
+        let (ansi, hits) = paint_row(&finding_bar(), 24, &Chrome::default(), None, None);
+        let text = visible(&ansi);
+        assert_eq!(text.trim_end(), "↑  ↓  TAB  ENTER  ⌥W ...");
+        assert_eq!(hit_at(&hits, 0), Some(Click::Up));
+        assert_eq!(hit_at(&hits, 11), Some(Click::Open));
+        assert_eq!(hit_at(&hits, 18), None);
+        assert!(ansi.contains("\u{1b}[38;5;16;48;5;245m⌥W"));
+        assert!(ansi.contains("\u{1b}[38;5;245;48;5;16m ..."));
+        assert!(!ansi.contains("\u{1b}[38;5;166;48;5;16m..."));
+        assert!(!text.contains("... ..."));
+    }
+
+    #[test]
+    fn a_help_title_is_a_click_only_outside_normal_mode() {
+        let pieces = [
+            Piece::Title("Apply To Tab"),
+            Piece::Choice {
+                label: "Current",
+                on: true,
+                click: Click::Scope(Scope::Current),
+            },
+        ];
+        let (_, idle) = paint_row(&pieces, 72, &Chrome::default(), None, None);
+        assert_eq!(hit_at(&idle, 0), None);
+        let (_, live) = paint_row(&pieces, 72, &Chrome::default(), None, Some(Click::Normal));
+        assert_eq!(hit_at(&live, 0), Some(Click::Normal));
+        assert_eq!(hit_at(&live, 12), None);
     }
 }

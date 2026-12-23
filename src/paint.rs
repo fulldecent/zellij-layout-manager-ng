@@ -36,6 +36,7 @@ pub struct ListView<'a> {
     pub scope: Scope,
     pub notice: Option<&'a str>,
     pub now: i64,
+    pub normal_mode: bool,
 }
 
 pub fn paint_list(
@@ -98,7 +99,16 @@ pub fn paint_list(
             click: Click::Row(start + slot),
         });
     }
-    place_bars(&mut lines, &mut hits, &bars, rows, cols, chrome, &pointer);
+    place_bars(
+        &mut lines,
+        &mut hits,
+        &bars,
+        rows,
+        cols,
+        chrome,
+        &pointer,
+        view.normal_mode,
+    );
     Frame {
         lines,
         hits,
@@ -116,6 +126,7 @@ pub fn paint_page(
     rows: usize,
     cols: usize,
     pointer: Pointer,
+    normal_mode: bool,
 ) -> Frame {
     let mut lines = vec![String::new(); rows];
     let mut hits = Vec::new();
@@ -144,7 +155,16 @@ pub fn paint_page(
     if let Some(x) = name_cursor_x {
         cursor = Some((x.min(cols.saturating_sub(1)), y));
     }
-    place_bars(&mut lines, &mut hits, bars, rows, cols, chrome, &pointer);
+    place_bars(
+        &mut lines,
+        &mut hits,
+        bars,
+        rows,
+        cols,
+        chrome,
+        &pointer,
+        normal_mode,
+    );
     Frame {
         lines,
         hits,
@@ -337,6 +357,7 @@ fn choice(label: &'static str, on: bool, click: Click) -> Piece {
     Piece::Choice { label, on, click }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn place_bars(
     lines: &mut [String],
     hits: &mut Vec<Hit>,
@@ -345,8 +366,14 @@ fn place_bars(
     cols: usize,
     chrome: &Chrome,
     pointer: &Pointer,
+    normal_mode: bool,
 ) {
     let start = rows.saturating_sub(bars.len());
+    let title_click = if normal_mode {
+        None
+    } else {
+        Some(Click::Normal)
+    };
     for (offset, pieces) in bars.iter().enumerate() {
         let y = start + offset;
         if y >= rows {
@@ -357,7 +384,7 @@ fn place_bars(
         } else {
             None
         };
-        let (ansi, row_hits) = paint_row(pieces, cols, chrome, hover_x);
+        let (ansi, row_hits) = paint_row(pieces, cols, chrome, hover_x, title_click);
         lines[y] = ansi;
         for (x0, x1, click) in row_hits {
             hits.push(Hit { y, x0, x1, click });
@@ -517,6 +544,7 @@ mod tests {
                 scope: Scope::Current,
                 notice: None,
                 now: 0,
+                normal_mode: true,
             },
             &Chrome::default(),
             22,

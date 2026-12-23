@@ -43,6 +43,7 @@ struct State {
     granted: bool,
     notice: Option<String>,
     chrome: Chrome,
+    mode: InputMode,
     rows: usize,
     cols: usize,
     pointer: Option<(usize, usize)>,
@@ -101,6 +102,7 @@ impl Default for State {
             granted: false,
             notice: None,
             chrome: Chrome::default(),
+            mode: InputMode::Normal,
             rows: 0,
             cols: 0,
             pointer: None,
@@ -152,12 +154,11 @@ impl ZellijPlugin for State {
             }
             Event::ModeUpdate(info) => {
                 let next = chrome_from(&info.style);
-                if next == self.chrome {
-                    false
-                } else {
-                    self.chrome = next;
-                    true
-                }
+                let mode_changed = self.mode != info.mode;
+                let chrome_changed = next != self.chrome;
+                self.chrome = next;
+                self.mode = info.mode;
+                mode_changed || chrome_changed
             }
             Event::AvailableLayoutInfo(layouts, errors) => {
                 self.replace_catalog(catalog_from(layouts, errors, unix_now()));
@@ -197,6 +198,7 @@ impl ZellijPlugin for State {
                     scope: self.scope,
                     notice: self.list_notice(),
                     now: unix_now(),
+                    normal_mode: self.mode == InputMode::Normal,
                 },
                 &self.chrome,
                 rows,
@@ -504,6 +506,7 @@ impl State {
                     self.selected = index;
                 }
             }
+            Click::Normal => switch_to_input_mode(&InputMode::Normal),
         }
     }
 
@@ -1143,6 +1146,7 @@ impl State {
             rows,
             cols,
             pointer,
+            self.mode == InputMode::Normal,
         )
     }
 
@@ -1229,6 +1233,7 @@ impl State {
             rows,
             cols,
             pointer,
+            self.mode == InputMode::Normal,
         )
     }
 }
