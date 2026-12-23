@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.2](https://github.com/fulldecent/zellij-layout-manager-ng/compare/v1.2.1...v1.2.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* keep a labeled button continuous after an unnamed key ([6ee7bc5](https://github.com/fulldecent/zellij-layout-manager-ng/commit/6ee7bc57919abea33fcaeb705219ae4b4e8a3040))
+* keep labels on a cut row when they still fit ([ba6c75a](https://github.com/fulldecent/zellij-layout-manager-ng/commit/ba6c75a223f4c4921ac45609c42b636ea1a3a8a1))
+
 ## [1.2.1](https://github.com/fulldecent/zellij-layout-manager-ng/compare/v1.2.0...v1.2.1) (2026-12-23)
 
 
