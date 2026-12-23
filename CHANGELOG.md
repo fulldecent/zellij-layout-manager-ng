@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.2.1](https://github.com/fulldecent/zellij-layout-manager-ng/compare/v1.2.0...v1.2.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* classify skipped commits by subject and ignore superseded pending releases ([47e9064](https://github.com/fulldecent/zellij-layout-manager-ng/commit/47e90642d61824c0883f3a2bbfce622a0658f7ab))
+* treat a draft release as still unpublished ([1d44b98](https://github.com/fulldecent/zellij-layout-manager-ng/commit/1d44b987d36bcc53b653036460d8c0f00cc57a23))
+* use a published release or the bootstrap tag as the scan baseline ([1cba906](https://github.com/fulldecent/zellij-layout-manager-ng/commit/1cba906051c0eb8dd4b7c57d99385e569c8e2a29))
+* use an unreleased version tag as the bootstrap scan baseline ([b692b31](https://github.com/fulldecent/zellij-layout-manager-ng/commit/b692b31bfeab187d76cc17a158c622850ad3e99d))
+
 ## [1.2.0](https://github.com/fulldecent/zellij-layout-manager-ng/compare/v1.1.0...v1.2.0) (2026-12-22)
 
 
