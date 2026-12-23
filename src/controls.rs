@@ -102,28 +102,22 @@ fn fit(pieces: &[Piece], cols: usize, title_click: Option<Click>) -> Vec<Drawn> 
     if pieces.is_empty() {
         return Vec::new();
     }
-    let mut labels = button_labels(pieces, false);
-    if let Some(drawn) = fitted(pieces, &labels, cols, title_click) {
+    if let Some(drawn) = fit_labeled(pieces, cols, title_click) {
         return drawn;
     }
-    if has_shorter_label(pieces) {
-        labels = button_labels(pieces, true);
-        if let Some(drawn) = fitted(pieces, &labels, cols, title_click) {
-            return drawn;
-        }
-    }
-    while let Some(slot) = labels.iter().rposition(|label| label.is_some()) {
-        labels[slot] = None;
-        if let Some(drawn) = fitted(pieces, &labels, cols, title_click) {
-            return drawn;
-        }
-    }
-    let dropped = vec![None; pieces.len()];
+    let mark = " ...";
+    let mark_width = UnicodeWidthStr::width(mark);
     for keep in (1..pieces.len()).rev() {
-        let mut next = draw(&pieces[..keep], &dropped[..keep], title_click);
+        let prefix = &pieces[..keep];
+        let budget = cols.saturating_sub(mark_width);
+        let mut next = if let Some(drawn) = fit_labeled(prefix, budget, title_click) {
+            drawn
+        } else {
+            let dropped = vec![None; prefix.len()];
+            draw(prefix, &dropped, title_click)
+        };
         disarm_cut_tail(&mut next);
-        let mark = " ...";
-        if width(&next) + UnicodeWidthStr::width(mark) <= cols {
+        if width(&next) + mark_width <= cols {
             next.push(Drawn {
                 text: mark.to_string(),
                 look: Look::Cut,
@@ -137,6 +131,26 @@ fn fit(pieces: &[Piece], cols: usize, title_click: Option<Click>) -> Vec<Drawn> 
         look: Look::Ellipsis,
         click: None,
     }]
+}
+
+fn fit_labeled(pieces: &[Piece], cols: usize, title_click: Option<Click>) -> Option<Vec<Drawn>> {
+    let mut labels = button_labels(pieces, false);
+    if let Some(drawn) = fitted(pieces, &labels, cols, title_click) {
+        return Some(drawn);
+    }
+    if has_shorter_label(pieces) {
+        labels = button_labels(pieces, true);
+        if let Some(drawn) = fitted(pieces, &labels, cols, title_click) {
+            return Some(drawn);
+        }
+    }
+    while let Some(slot) = labels.iter().rposition(|label| label.is_some()) {
+        labels[slot] = None;
+        if let Some(drawn) = fitted(pieces, &labels, cols, title_click) {
+            return Some(drawn);
+        }
+    }
+    None
 }
 
 fn fitted(
