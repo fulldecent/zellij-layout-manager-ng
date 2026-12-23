@@ -154,7 +154,13 @@ fn fitted(
 }
 
 fn disarm_cut_tail(drawn: &mut [Drawn]) {
-    let Some(click) = drawn.iter().rev().find_map(|piece| piece.click) else {
+    let Some(click) = drawn.iter().rev().find_map(|piece| {
+        if piece.look == Look::Title {
+            None
+        } else {
+            piece.click
+        }
+    }) else {
         return;
     };
     for piece in drawn.iter_mut() {
@@ -219,11 +225,24 @@ fn draw(pieces: &[Piece], labels: &[Option<&str>], title_click: Option<Click>) -
                         click: Some(*click),
                     });
                 } else {
-                    drawn.push(Drawn {
-                        text: " ".to_string(),
-                        look: Look::Label,
-                        click: Some(*click),
-                    });
+                    if previous_key_only(pieces, labels, index) {
+                        drawn.push(Drawn {
+                            text: " ".to_string(),
+                            look: Look::Label,
+                            click: Some(*click),
+                        });
+                        drawn.push(Drawn {
+                            text: " ".to_string(),
+                            look: Look::Label,
+                            click: None,
+                        });
+                    } else {
+                        drawn.push(Drawn {
+                            text: " ".to_string(),
+                            look: Look::Label,
+                            click: Some(*click),
+                        });
+                    }
                     drawn.push(Drawn {
                         text: (*key).to_string(),
                         look: Look::Key,
@@ -237,6 +256,13 @@ fn draw(pieces: &[Piece], labels: &[Option<&str>], title_click: Option<Click>) -
                 }
             }
             Piece::Choice { label, on, click } => {
+                if previous_key_only(pieces, labels, index) {
+                    drawn.push(Drawn {
+                        text: " ".to_string(),
+                        look: Look::Label,
+                        click: None,
+                    });
+                }
                 drawn.push(Drawn {
                     text: format!(" {label} "),
                     look: if *on { Look::ChoiceOn } else { Look::ChoiceOff },
@@ -248,17 +274,20 @@ fn draw(pieces: &[Piece], labels: &[Option<&str>], title_click: Option<Click>) -
     drawn
 }
 
-fn key_only_gap(pieces: &[Piece], labels: &[Option<&str>], index: usize) -> String {
-    let previous_key_only = match pieces.get(index.wrapping_sub(1)) {
-        Some(Piece::Key { .. }) => labels
+fn previous_key_only(pieces: &[Piece], labels: &[Option<&str>], index: usize) -> bool {
+    match pieces.get(index.wrapping_sub(1)) {
+        Some(Piece::Key { .. }) if index > 0 => labels
             .get(index - 1)
             .copied()
             .flatten()
             .unwrap_or("")
             .is_empty(),
         _ => false,
-    };
-    if previous_key_only {
+    }
+}
+
+fn key_only_gap(pieces: &[Piece], labels: &[Option<&str>], index: usize) -> String {
+    if previous_key_only(pieces, labels, index) {
         "  ".to_string()
     } else {
         " ".to_string()
@@ -572,5 +601,24 @@ mod tests {
         let (_, live) = paint_row(&pieces, 72, &Chrome::default(), None, Some(Click::Normal));
         assert_eq!(hit_at(&live, 0), Some(Click::Normal));
         assert_eq!(hit_at(&live, 12), None);
+        let cut = [
+            Piece::Title("Apply To Tab"),
+            Piece::Choice {
+                label: "Current",
+                on: true,
+                click: Click::Scope(Scope::Current),
+            },
+            Piece::Choice {
+                label: "All Tabs",
+                on: false,
+                click: Click::Scope(Scope::All),
+            },
+        ];
+        let (cut_ansi, cut_hits) =
+            paint_row(&cut, 17, &Chrome::default(), None, Some(Click::Normal));
+        let cut_text = visible(&cut_ansi);
+        assert!(cut_text.contains("Apply To Tab"), "{cut_text}");
+        assert!(cut_text.contains("..."), "{cut_text}");
+        assert_eq!(hit_at(&cut_hits, 0), Some(Click::Normal));
     }
 }
